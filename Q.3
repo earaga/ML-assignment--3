@@ -1,0 +1,57 @@
+# -------------------------------------------------------------------------
+# AUTHOR: Earaga Sellvan GL
+# FILENAME: decision_tree_completed.py
+# SPECIFICATION: Train and test decision trees on multiple datasets
+# FOR: CS 4440 (Data Mining) - Assignment #3
+# TIME SPENT: 69 minutes
+# -------------------------------------------------------------------------
+import numpy as np
+
+def load_data(file_path):
+    data = np.loadtxt(file_path, delimiter=',')
+    X = data[:, :-1]
+    y = data[:, -1].astype(int)
+    return X, y
+
+def perceptron_train(X, y, epochs=10, lr=0.1):
+    X = np.insert(X, 0, 1, axis=1)
+    weights = np.zeros(X.shape[1])
+    for epoch in range(epochs):
+        for xi, target in zip(X, y):
+            output = 1 if np.dot(weights, xi) > 0 else 0
+            update = lr * (target - output)
+            weights += update * xi
+    return weights
+
+def perceptron_predict(X, weights):
+    X = np.insert(X, 0, 1, axis=1)
+    net = np.dot(X, weights)
+    return np.where(net > 0, 1, 0)
+
+def train_ova_perceptrons(X_train, y_train, num_classes=10):
+    classifiers = {}
+    for digit in range(num_classes):
+        print(f"Training perceptron for digit {digit}...")
+        binary_labels = np.where(y_train == digit, 1, 0)
+        w = perceptron_train(X_train, binary_labels)
+        classifiers[digit] = w
+    return classifiers
+
+def predict_ova(X, classifiers):
+    X = np.insert(X, 0, 1, axis=1)
+    scores = {digit: np.dot(X, w) for digit, w in classifiers.items()}
+    score_matrix = np.stack([scores[d] for d in sorted(scores)], axis=1)
+    return np.argmax(score_matrix, axis=1)
+
+if __name__ == "__main__":
+    train_path = "optdigits.tra"
+    test_path = "optdigits.tes"
+
+    X_train, y_train = load_data(train_path)
+    X_test, y_test = load_data(test_path)
+
+    classifiers = train_ova_perceptrons(X_train, y_train)
+    y_pred = predict_ova(X_test, classifiers)
+
+    accuracy = np.mean(y_pred == y_test) * 100
+    print(f"\nTest Accuracy: {accuracy:.2f}%")
